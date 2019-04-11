@@ -1,3 +1,20 @@
+
+// 記事の詳細画面
+.vk-custom-field-builder {
+	table {
+		th,td {
+			font-size:14px;
+		}
+		th {
+			white-space: nowrap;
+		}
+		.description {
+			font-size:12px;
+		}
+	}
+}
+
+// 共通設定画面 
 .vgjpm{
 	padding:1em 2em 1em 1em;
 	h2 {

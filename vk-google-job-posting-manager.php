@@ -2,18 +2,17 @@
 /**
  * Plugin Name:     VK Google Job Posting Manager
  * Plugin URI:      https://github.com/vektor-inc/vk-google-job-posting-manager
- * Description:     This is the plugin for Google Job posting.
- * Author:          Vektor,Inc.
+ * Description:     This is the plugin for Google Job posting
+ * Author:          Vektor,Inc
  * Author URI:      https://www.vektor-inc.co.jp
  * Text Domain:     vk-google-job-posting-manager
  * Domain Path:     /languages
- * Version:         0.2.0
+ * Version:         0.3.0
  *
  * @package         Vk_Google_Job_Posting_Manager
  */
 
- /*
- -------------------------------------------*/
+
  /*
   Setting & load file
  /*-------------------------------------------*/
@@ -33,20 +32,25 @@ require_once( dirname( __FILE__ ) . '/inc/custom-field-builder/package/custom-fi
 require_once( dirname( __FILE__ ) . '/inc/custom-field-builder/custom-field-builder-config.php' );
 require_once( dirname( __FILE__ ) . '/blocks/vk-google-job-posting-manager-block.php' );
 
+
+function vgjpm_load_textdomain() {
+	load_plugin_textdomain( 'vk-google-job-posting-manager', false, 'vk-google-job-posting-manager/languages' );
+}
+add_action( 'plugins_loaded', 'vgjpm_load_textdomain' );
+
 function vgjpm_activate() {
 
-	 flush_rewrite_rules();
-	 update_option( 'vgjpm_create_jobpost_posttype', 'true' );
+	load_plugin_textdomain( 'vk-google-job-posting-manager', false, 'vk-google-job-posting-manager/languages' );
+	flush_rewrite_rules();
+	update_option( 'vgjpm_create_jobpost_posttype', 'true' );
 }
-	register_activation_hook( __FILE__, 'vgjpm_activate' );
+register_activation_hook( __FILE__, 'vgjpm_activate' );
 
-	$flag_custom_posttype = get_option( 'vgjpm_create_jobpost_posttype' );
+$flag_custom_posttype = get_option( 'vgjpm_create_jobpost_posttype' );
 if ( isset( $flag_custom_posttype ) && $flag_custom_posttype == 'true' ) {
 	require_once( dirname( __FILE__ ) . '/inc/custom-posttype-builder.php' );
 }
 
-	/**
-	 */
 function vgjpm_add_setting_menu() {
 	$custom_page = add_submenu_page(
 		'/options-general.php',
@@ -70,16 +74,45 @@ add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'vgjpm_set_plu
 
 // Add Admin Setting Page css
 function vgjpm_admin_css() {
+	wp_enqueue_media();
 	wp_enqueue_style( 'vgjpm-admin-style', plugin_dir_url( __FILE__ ) . 'assets/css/admin.css', array(), VGJPM_VERSION, 'all' );
 }
 add_action( 'admin_enqueue_scripts', 'vgjpm_admin_css' );
-
-
 
 function vgjpm_get_common_customfields_config() {
 
 	$VGJPM_Custom_Field_Job_Post = new VGJPM_Custom_Field_Job_Post;
 	$labels                      = $VGJPM_Custom_Field_Job_Post->custom_fields_array();
+
+	// 共通設定ページで、共通になりそうな項目が上になるように並び替え
+	$common_page_field_order = array(
+		'vkjp_name',
+		'vkjp_sameAs',
+		'vkjp_logo',
+		'vkjp_postalCode',
+		'vkjp_addressCountry',
+		'vkjp_addressRegion',
+		'vkjp_addressLocality',
+		'vkjp_streetAddress',
+		'vkjp_workHours',
+		'vkjp_specialCommitments',
+		'vkjp_currency',
+		'vkjp_employmentType',
+		'vkjp_value',
+		'vkjp_minValue',
+		'vkjp_maxValue',
+		'vkjp_incentiveCompensation',
+		'vkjp_salaryRaise',
+		'vkjp_unitText',
+		'vkjp_validThrough',
+		// 'vkjp_experienceRequirements',
+	);
+	$labels_ordered = array();
+	foreach ( $common_page_field_order as $key => $value ) {
+		if ( isset( $labels[ $value ] ) ) {
+			$labels_ordered[ $value ] = $labels[ $value ];
+		}
+	}
 
 	$common_customfields = array(
 		'vkjp_value',
@@ -105,7 +138,7 @@ function vgjpm_get_common_customfields_config() {
 		'vkjp_validThrough',
 	);
 
-	foreach ( $labels as $key => $value ) {
+	foreach ( $labels_ordered as $key => $value ) {
 		if ( in_array( $key, $common_customfields ) ) {
 
 			$new_array = array(
@@ -135,13 +168,13 @@ function vgjpm_render_settings() {
 
 }
 
-
-	/**
-	 * Common setting page
-	 *
-	 * @param  [type] $common_customfields [description]
-	 * @return [type]                      [description]
-	 */
+/**
+ * Common setting page
+ *
+ * @param  [type] $common_customfields [description]
+ *
+ * @return [type]                      [description]
+ */
 function vgjpm_create_common_form( $common_customfields ) {
 
 	$form = '<div class="vgjpm">';
@@ -152,12 +185,12 @@ function vgjpm_create_common_form( $common_customfields ) {
 
 	$form .= wp_nonce_field( 'standing_on_the_shoulder_of_giants', 'vgjpm_nonce' );
 
-	$form .= '<h2>' . __( 'Create Job-Posts Post type.', 'vk-google-job-posting-manager' ) . '</h2>';
+	$form .= '<h2>' . __( 'Create Job-Posts Post type', 'vk-google-job-posting-manager' ) . '</h2>';
 
 	$form .= '<p>' . __( 'This plugin automatically create post type for Job Posting.<br>If you have already created custom post type for Job Post, please remove this check and select post type of next check boxes.', 'vk-google-job-posting-manager' ) . '</p>';
 	$form .= vgjpm_create_jobpost_posttype();
 
-	$form .= '<h2>' . __( 'Choose the post type to display job posting custom fields.', 'vk-google-job-posting-manager' ) . '</h2>';
+	$form .= '<h2>' . __( 'Choose the post type to display job posting custom fields', 'vk-google-job-posting-manager' ) . '</h2>';
 
 	$form .= vgjpm_post_type_check_list();
 
@@ -167,7 +200,7 @@ function vgjpm_create_common_form( $common_customfields ) {
 
 	$form .= vgjpm_render_form_input( $common_customfields );
 
-	$form .= '<input type="submit" value="Save Changes" class="button button-primary">';
+	$form .= '<input type="submit" value="' . __( 'Save Changes', 'vk-google-job-posting-manager' ) . '" class="button button-primary">';
 
 	$form .= '</form>';
 
@@ -178,12 +211,12 @@ function vgjpm_create_common_form( $common_customfields ) {
 }
 
 
-	/**
-	 * Common setting page form
-	 *
-	 * @param  [type] $common_customfields [description]
-	 * @return [type]                      [description]
-	 */
+/**
+ * Common setting page form
+ *
+ * @param  [type] $common_customfields [description]
+ * @return [type]                      [description]
+ */
 function vgjpm_render_form_input( $common_customfields ) {
 
 	$form = '<table class="admin-table">';
@@ -197,9 +230,35 @@ function vgjpm_render_form_input( $common_customfields ) {
 		if ( $value['type'] == 'text' ) {
 			$form .= '<input type="text" name="common_' . esc_attr( $key ) . '" value="' . get_option( 'common_' . esc_attr( $key ) ) . '">';
 
-		} elseif ( $value['type'] == 'date' ) {
+		} elseif ( $value['type'] == 'datepicker' ) {
 
-			$form .= '<input type="date" name="common_' . esc_attr( $key ) . '" value="' . get_option( 'common_' . esc_attr( $key ) ) . '">';
+			$form .= '<input class="form-control datepicker" type="text" " name="common_' . esc_attr( $key ) . '" value="' . get_option( 'common_' . esc_attr( $key ) ) . '" size="70">';
+
+		} elseif ( $value['type'] == 'image' ) {
+
+			$saved = get_option( 'common_' . esc_attr( $key ) );
+
+			if ( ! empty( $saved ) ) {
+				$thumb_image_url = wp_get_attachment_url( $saved );
+			} else {
+				$thumb_image_url = VGJPM_URL . 'inc/custom-field-builder/package/images/no_image.png';
+			}
+
+			// ダミー & プレビュー画像
+			$form .= '<img src="' . $thumb_image_url . '" id="thumb_' . esc_attr( $key ) . '" alt="" class="input_thumb" style="width:200px;height:auto;"> ';
+			// 実際に送信する値
+			$form .= '<input type="hidden" name="common_' . esc_attr( $key ) . '" id="' . esc_attr( $key ) . '" value="' . $thumb_image_url . '" style="width:60%;" />';
+			//                  $form .= '<input type="hidden" name="' . $key . '" id="' . $key . '" value="' . self::form_post_value( $key ) . '" style="width:60%;" />';
+
+			// 画像選択ボタン
+			// .media_btn がトリガーでメディアアップローダーが起動する
+			// id名から media_ を削除した id 名の input 要素に返り値が反映される。
+			// id名が media_src_ で始まる場合はURLを返す
+			$form .= '<button id="media_' . $key . '" class="cfb_media_btn btn btn-default button button-default">' . __( 'Choose Image', 'vk-google-job-posting-manager' ) . '</button> ';
+
+			// 削除ボタン
+			// ボタンタグだとその場でページが再読込されてしまうのでaタグに変更
+			$form .= '<a id="media_reset_' . $key . '" class="media_reset_btn btn btn-default button button-default">' . __( 'Delete Image', 'vk-google-job-posting-manager' ) . '</a>';
 
 		} elseif ( $value['type'] == 'select' ) {
 
@@ -247,6 +306,7 @@ function vgjpm_render_form_input( $common_customfields ) {
 
 	} // foreach ( $common_customfields as $key => $value ) {
 	$form .= '</table>';
+
 	return $form;
 }
 
@@ -267,7 +327,7 @@ function vgjpm_save_data( $common_customfields ) {
 
 	foreach ( $common_customfields as $key => $value ) {
 
-		if ( $value['type'] == 'text' || $value['type'] == 'select' ) {
+		if ( $value['type'] == 'text' || $value['type'] == 'select' || $value['type'] == 'image' || $value['type'] == 'datepicker' ) {
 
 			update_option( 'common_' . sanitize_text_field( $key ), vgjpm_sanitize_arr( $_POST[ 'common_' . $key ] ) );
 
@@ -298,7 +358,7 @@ function vgjpm_create_jobpost_posttype() {
 	$checked_saved = get_option( 'vgjpm_create_jobpost_posttype' );
 	$checked       = ( isset( $checked_saved ) && $checked_saved == 'true' ) ? ' checked' : '';
 	$list         .= '<li><label>';
-	$list         .= '<input type="checkbox" name="vgjpm_create_jobpost_posttype" value="true" ' . esc_attr( $checked ) . ' />' . __( 'Create The Post Type.', 'vk-google-job-posting-manager' ) . '</label></li>';
+	$list         .= '<input type="checkbox" name="vgjpm_create_jobpost_posttype" value="true" ' . esc_attr( $checked ) . ' />' . __( 'Create The Post Type', 'vk-google-job-posting-manager' ) . '</label></li>';
 
 	$list .= '</ul>';
 
@@ -395,17 +455,29 @@ function vgjpm_get_custom_fields( $post_id ) {
 
 function vgjpm_use_common_values( $custom_fields ) {
 
-	foreach ( (array) $custom_fields as $key => $value ) {
+	$VGJPM_Custom_Field_Job_Post = new VGJPM_Custom_Field_Job_Post;
+	$default_custom_fields       = $VGJPM_Custom_Field_Job_Post->custom_fields_array();
+
+	foreach ( $default_custom_fields as $key => $value ) {
 
 		$temp = get_option( 'common_' . $key, null );
 
-		if ( $custom_fields[ $key ] == '' && isset( $temp ) ) {
+		if ( ! isset( $custom_fields[ $key ] ) && isset( $temp ) ) {
 
 			$custom_fields[ $key ] = $temp;
 
 		} elseif ( ! isset( $custom_fields[ $key ] ) && ! isset( $temp ) ) {
 
 			$custom_fields[ $key ] = '';
+		}
+
+		if ( $key == 'vkjp_logo' && empty( $custom_fields[ $key ] ) && isset( $temp ) ) {
+
+			$custom_fields[ $key ] = wp_get_attachment_url( $temp );
+
+		} elseif ( $key == 'vkjp_logo' && isset( $custom_fields[ $key ] ) ) {
+
+			$custom_fields[ $key ] = wp_get_attachment_url( $custom_fields[ $key ] );
 		}
 	}
 
