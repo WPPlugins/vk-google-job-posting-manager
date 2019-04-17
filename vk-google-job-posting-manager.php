@@ -7,7 +7,7 @@
  * Author URI:      https://www.vektor-inc.co.jp
  * Text Domain:     vk-google-job-posting-manager
  * Domain Path:     /languages
- * Version:         0.4.0
+ * Version:         0.5.0
  *
  * @package         Vk_Google_Job_Posting_Manager
  */
@@ -160,11 +160,11 @@ function vgjpm_get_common_customfields_config() {
 
 function vgjpm_render_settings() {
 
-	$common_customfields = vgjpm_get_common_customfields_config();
+	$common_custom_fields = vgjpm_get_common_customfields_config();
 
-	vgjpm_save_data( $common_customfields );
+	vgjpm_save_data( $common_custom_fields );
 
-	echo vgjpm_create_common_form( $common_customfields );
+	echo vgjpm_create_common_form( $common_custom_fields );
 
 }
 
@@ -248,8 +248,7 @@ function vgjpm_render_form_input( $common_customfields ) {
 			$form .= '<img src="' . $thumb_image_url . '" id="thumb_' . esc_attr( $key ) . '" alt="" class="input_thumb" style="width:200px;height:auto;"> ';
 			// 実際に送信する値
 			$form .= '<input type="hidden" name="common_' . esc_attr( $key ) . '" id="' . esc_attr( $key ) . '" value="' . $thumb_image_url . '" style="width:60%;" />';
-			//                  $form .= '<input type="hidden" name="' . $key . '" id="' . $key . '" value="' . self::form_post_value( $key ) . '" style="width:60%;" />';
-
+			// $form .= '<input type="hidden" name="' . $key . '" id="' . $key . '" value="' . self::form_post_value( $key ) . '" style="width:60%;" />';
 			// 画像選択ボタン
 			// .media_btn がトリガーでメディアアップローダーが起動する
 			// id名から media_ を削除した id 名の input 要素に返り値が反映される。
@@ -475,7 +474,7 @@ function vgjpm_use_common_values( $custom_fields, $output_type ) {
 	}
 
 	if ( $output_type == 'json' ) {
-		//Array to string.
+		// Array to string.
 		$custom_fields = vgjpm_array_to_string( $custom_fields );
 
 	} elseif ( $output_type == 'block' ) {
@@ -503,17 +502,20 @@ function vgjpm_image_filter_id_to_url( $custom_fields, $key, $common_attachment_
 
 	if ( $key == 'vkjp_logo' ) {
 
-		if ( isset( $custom_fields[ $key ] ) && isset( $common_attachment_id ) ) {
+		if ( isset( $custom_fields[ $key ] ) ) {
 
-			//If attachment exists return attachment's url, else return false.
 			$each_post_attachment_url = wp_get_attachment_url( $custom_fields[ $key ] );
-			$common_attachment_url    = wp_get_attachment_url( $common_attachment_id );
 
 			if ( $each_post_attachment_url ) {
 
 				$custom_fields[ $key ] = $each_post_attachment_url;
 
-			} elseif ( $common_attachment_url ) {
+			}
+		} elseif ( isset( $common_attachment_id ) ) {
+
+			$common_attachment_url = wp_get_attachment_url( $common_attachment_id );
+
+			if ( $common_attachment_url ) {
 
 				$custom_fields[ $key ] = $common_attachment_url;
 

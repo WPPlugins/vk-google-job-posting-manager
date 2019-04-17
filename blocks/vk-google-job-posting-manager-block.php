@@ -87,37 +87,95 @@ function vgjpm_block_init() {
 }
 add_action( 'init', 'vgjpm_block_init' );
 
+
 /**
+ * @param $args | array( 'FULL_TIME', 'PART_TIME', );
  *
- * @param $custom_fields
- * @param $custom_fields_key
- *
- * @return string
+ * @return string | 'FULL TIME, PART TIME'
  */
+function vgjpm_get_label_of_array( $args ) {
 
-function vgjpm_get_label_of_array( $custom_fields, $custom_fields_key ) {
-
-	$VGJPM_Custom_Field_Job_Post = new VGJPM_Custom_Field_Job_Post;
-	$default_custom_fields       = $VGJPM_Custom_Field_Job_Post->custom_fields_array();
-
-	$labels              = $default_custom_fields[ $custom_fields_key ]['options'];
-	$values_to_get_label = $custom_fields[ $custom_fields_key ];
-
-	$return_labels = array();
-
-	if ( is_array( $values_to_get_label ) ) {
-
-		foreach ( $values_to_get_label as $key => $value ) {
-
-			if ( array_key_exists( $value, $labels ) ) {
-
-				$return_labels[] = $labels[ $value ];
-
-			}
-		}
+	if ( ! is_array( $args ) ) {
+		return false;
 	}
 
-	return implode( ',', $return_labels );
+	$labels = vgjpm_get_labels( $args );
+
+	return implode( ', ', $labels );
+
+}
+
+/**
+ * @param $args | array( 'TELECOMMUTE' );
+ *
+ * @return array | array( 'Remote Work' );
+ */
+function vgjpm_get_labels( $args ) {
+
+	if ( ! is_array( $args ) ) {
+		return false;
+	}
+
+	$VGJPM_CFJP = new VGJPM_Custom_Field_Job_Post;
+	$default    = $VGJPM_CFJP->custom_fields_array();
+	$return     = array();
+
+	foreach ( $args as $key => $value ) {
+
+		$searched = array_column( $default, 'options' );
+		$searched = array_column( $searched, $value );
+		$return   = array_merge( $return, $searched );
+	}
+
+	return $return;
+}
+
+
+// $args = array(
+// 'currency' => 'JPY',
+// 'figure'   => '',
+// 'figure'   => '',
+// 'before'   => false,
+// 'after'    => true,
+// );
+function vgjpm_filter_currency( $args ) {
+
+	$currency_data = array(
+		'JPY' => array(
+			'before' => __( '¥', 'vk-google-job-posting-manager' ),
+			'after'  => __( '円', 'vk-google-job-posting-manager' ),
+		),
+	);
+	$currency_data = apply_filters( 'vgjpm_filter_currency_currency_data', $currency_data );
+
+	if ( key_exists( $args['currency'], $currency_data ) ) {
+
+		$target_currency = $currency_data[ $args['currency'] ];
+
+		if ( $args['before'] ) {
+
+			$before = $target_currency['before'];
+
+		} else {
+			$before = '';
+		}
+
+		if ( $args['after'] ) {
+
+			$after = $target_currency['after'];
+
+		} else {
+			$after = '';
+		}
+
+		$return = $before . number_format( intval( $args['figure'] ) ) . $after;
+
+	} else {
+
+		$return = $args['figure'] . '(' . $args['currency'] . ')';
+	}
+
+	return apply_filters( 'vgjpm_filter_currency', $return );
 }
 
 function vgjpm_render_job_posting_table( $post_id, $style, $className ) {
@@ -144,6 +202,8 @@ function vgjpm_render_job_posting_table( $post_id, $style, $className ) {
 		'outer_after'    => '</tbody></table></div>',
 	);
 
+	$tags = apply_filters( 'jobInfo_tags', $tags );
+
 	$html = $tags['outer_before'];
 
 		// // ポータルサイトなどで必要になる可能性があるので削除しない
@@ -168,31 +228,53 @@ function vgjpm_render_job_posting_table( $post_id, $style, $className ) {
 		// <td>' . __( 'Expiry Date', 'vk-google-job-posting-manager' ) . '</td>
 		// <td>' . esc_html( date( 'Y-m-d', strtotime( $custom_fields['vkjp_validThrough'] ) ) ) . '</td>
 		// </tr>';
-
 	$html .= $tags['title_before'] . __( 'Job Title', 'vk-google-job-posting-manager' ) . $tags['title_after'];
 	$html .= $tags['content_before'] . esc_html( $custom_fields['vkjp_title'] ) . $tags['content_after'];
 
 	$html .= $tags['title_before'] . __( 'Description', 'vk-google-job-posting-manager' ) . $tags['title_after'];
 	$html .= $tags['content_before'] . esc_html( $custom_fields['vkjp_description'] ) . $tags['content_after'];
 
-	$html .= $tags['title_before'] . __( 'Base Salary', 'vk-google-job-posting-manager' ) . $tags['title_after'];
+	$html .= $tags['title_before'] . __( 'Estimated salary', 'vk-google-job-posting-manager' ) . $tags['title_after'];
 	$html .= $tags['content_before'];
-	$html .= esc_html( $custom_fields['vkjp_value'] ) . '(' . vgjpm_get_label_of_array( $custom_fields, 'vkjp_unitText' ) . ')';
-	// $html .= '<br>' . esc_html( $custom_fields['vkjp_minValue'] ) . ' - ' . esc_html( $custom_fields['vkjp_maxValue'] ) . '(' . vgjpm_get_label_of_array( $custom_fields, 'vkjp_currency' ) . ')';
-	$html .= $tags['content_after'];
-	//
-	$html .= $tags['title_before'] . __( 'Work Location', 'vk-google-job-posting-manager' ) . $tags['title_after'];
-	$html .= $tags['content_before'] . __( 'Postal code', 'vk-google-job-posting-manager' ) . ' : ' . esc_html( $custom_fields['vkjp_postalCode'] );
-	// $html .= esc_html( $custom_fields['vkjp_addressCountry'] );
-	$html .= '<br>' . esc_html( $custom_fields['vkjp_addressRegion'] ) . esc_html( $custom_fields['vkjp_addressLocality'] ) . esc_html( $custom_fields['vkjp_streetAddress'] ) . $tags['content_after'];
 
-	if ( vgjpm_get_label_of_array( $custom_fields, 'vkjp_jobLocationType' ) ) {
-		$html .= $tags['title_before'] . __( 'JobLocation Type', 'vk-google-job-posting-manager' ) . $tags['title_after'];
-		$html .= $tags['content_before'] . vgjpm_get_label_of_array( $custom_fields, 'vkjp_jobLocationType' ) . $tags['content_after'];
+	// $args     = array(
+	// 'currency' => 'JPY',
+	// 'figure'   => esc_html( $custom_fields['vkjp_value'] ),
+	// 'before'   => false,
+	// 'after'    => true,
+	// );
+	$args_min = array(
+		'currency' => 'JPY',
+		'figure'   => esc_html( $custom_fields['vkjp_minValue'] ),
+		'before'   => false,
+		'after'    => true,
+	);
+	$args_max = array(
+		'currency' => 'JPY',
+		'figure'   => esc_html( $custom_fields['vkjp_maxValue'] ),
+		'before'   => false,
+		'after'    => true,
+	);
+
+	$html .= esc_html( vgjpm_filter_currency( $args_min ) ) . ' - ' . esc_html( vgjpm_filter_currency( $args_max ) ) . ' (' . vgjpm_get_label_of_array( array( $custom_fields['vkjp_unitText'] ) ) . ')';
+	$html .= $tags['content_after'];
+
+	$html .= $tags['title_before'];
+	$html .= __( 'Work Location', 'vk-google-job-posting-manager' );
+	$html .= $tags['title_after'];
+
+	$html .= $tags['content_before'];
+	if ( vgjpm_get_label_of_array( $custom_fields['vkjp_jobLocationType'] ) ) {
+		$html .= vgjpm_get_label_of_array( $custom_fields['vkjp_jobLocationType'] );
+	} else {
+		$html .= __( 'Postal code', 'vk-google-job-posting-manager' ) . ' : ' . esc_html( $custom_fields['vkjp_postalCode'] );
+		// $html .= esc_html( $custom_fields['vkjp_addressCountry'] );
+		$html .= '<br>' . esc_html( $custom_fields['vkjp_addressRegion'] ) . esc_html( $custom_fields['vkjp_addressLocality'] ) . esc_html( $custom_fields['vkjp_streetAddress'] );
 	}
+	$html .= $tags['content_after'];
 
 	$html .= $tags['title_before'] . __( 'Employment Type', 'vk-google-job-posting-manager' ) . $tags['title_after'];
-	$html .= $tags['content_before'] . vgjpm_get_label_of_array( $custom_fields, 'vkjp_employmentType' ) . $tags['content_after'];
+	$html .= $tags['content_before'] . vgjpm_get_label_of_array( $custom_fields['vkjp_employmentType'] ) . $tags['content_after'];
 
 	$html .= $tags['title_before'] . __( 'Incentive Compensation', 'vk-google-job-posting-manager' ) . $tags['title_after'];
 	$html .= $tags['content_before'] . esc_html( $custom_fields['vkjp_incentiveCompensation'] ) . $tags['content_after'];
@@ -204,10 +286,10 @@ function vgjpm_render_job_posting_table( $post_id, $style, $className ) {
 	$html .= $tags['content_before'] . esc_html( $custom_fields['vkjp_workHours'] ) . $tags['content_after'];
 
 	$html .= $tags['title_before'] . __( 'Experience Requirements', 'vk-google-job-posting-manager' ) . $tags['title_after'];
-	$html .= $tags['content_before'] . esc_html( $custom_fields['vkjp_experienceRequirements'] ) . $tags['content_after'];
+	$html .= $tags['content_before'] . nl2br( esc_textarea( $custom_fields['vkjp_experienceRequirements'] ) ) . $tags['content_after'];
 
 	$html .= $tags['title_before'] . __( 'Special Commitments', 'vk-google-job-posting-manager' ) . $tags['title_after'];
-	$html .= $tags['content_before'] . esc_html( $custom_fields['vkjp_specialCommitments'] ) . $tags['content_after'];
+	$html .= $tags['content_before'] . nl2br( esc_textarea( $custom_fields['vkjp_specialCommitments'] ) ) . $tags['content_after'];
 
 	$html .= $tags['outer_after'];
 
