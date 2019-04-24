@@ -79,7 +79,7 @@ function vgjpm_block_init() {
 				],
 			],
 			'render_callback' => function ( $attributes ) {
-				return vgjpm_render_job_posting_table( $attributes['post_id'], $attributes['style'], $attributes['className'] );
+				return vgjpm_render_job_posting_info( $attributes['post_id'], $attributes['style'], $attributes['className'] );
 			},
 		)
 	);
@@ -134,21 +134,28 @@ function vgjpm_get_labels( $args ) {
 // $args = array(
 // 'currency' => 'JPY',
 // 'figure'   => '',
-// 'figure'   => '',
 // 'before'   => false,
 // 'after'    => true,
 // );
-function vgjpm_filter_currency( $args ) {
+function vgjpm_salary_and_currency( $args ) {
 
 	$currency_data = array(
 		'JPY' => array(
-			'before' => __( '¥', 'vk-google-job-posting-manager' ),
-			'after'  => __( '円', 'vk-google-job-posting-manager' ),
+			'before' => '¥',
+			'after'  => __( 'YEN', 'vk-google-job-posting-manager' ),
+		),
+		'USD' => array(
+			'before' => '$',
+			'after'  => __( 'USD', 'vk-google-job-posting-manager' ),
 		),
 	);
-	$currency_data = apply_filters( 'vgjpm_filter_currency_currency_data', $currency_data );
+	$currency_data = apply_filters( 'vgjpm_salary_and_currency_currency_data', $currency_data );
 
-	if ( key_exists( $args['currency'], $currency_data ) ) {
+	if ( empty( $args['figure'] ) && $args['empty_expression'] == 'no_display' ) {
+
+			$return = '';
+
+	} elseif ( key_exists( $args['currency'], $currency_data ) ) {
 
 		$target_currency = $currency_data[ $args['currency'] ];
 
@@ -162,23 +169,24 @@ function vgjpm_filter_currency( $args ) {
 
 		if ( $args['after'] ) {
 
-			$after = $target_currency['after'];
+			$after = '<span class="vk_jobInfo_amount_before">' . $target_currency['after'] . '</span>';
 
 		} else {
 			$after = '';
 		}
 
-		$return = $before . number_format( intval( $args['figure'] ) ) . $after;
+		$return = $before . '<span class="vk_jobInfo_amount_figure">' . number_format( intval( $args['figure'] ) ) . '</span>' . $after;
 
 	} else {
+		// 通貨記号のリストにない場合
+		$return = '<span class="vk_jobInfo_amount_after">' . $args['figure'] . '</span>' . ' (' . $args['currency'] . ')';
 
-		$return = $args['figure'] . '(' . $args['currency'] . ')';
 	}
 
-	return apply_filters( 'vgjpm_filter_currency', $return );
+	return apply_filters( 'vgjpm_salary_and_currency', $return );
 }
 
-function vgjpm_render_job_posting_table( $post_id, $style, $className ) {
+function vgjpm_render_job_posting_info( $post_id, $style, $className ) {
 
 	$custom_fields = vgjpm_get_custom_fields( $post_id );
 
@@ -190,21 +198,22 @@ function vgjpm_render_job_posting_table( $post_id, $style, $className ) {
 	$custom_fields = vgjpm_use_common_values( $custom_fields, 'block' );
 
 	if ( $className !== '' ) {
-		$className .= ' ' . $className;
+		$className = ' ' . $className;
 	}
 
 	$tags = array(
-		'outer_before'   => '<div class="vk_jobInfo' . esc_attr( $className ) . '"><table class="vk_jobInfo_table vk_jobInfo_table-style-' . esc_attr( $style ) . '"><tbody>',
+		'outer_before'   => '<table class="vk_jobInfo_table"><tbody>',
 		'title_before'   => '<tr><th>',
 		'title_after'    => '</th>',
 		'content_before' => '<td>',
 		'content_after'  => '</td></tr>',
-		'outer_after'    => '</tbody></table></div>',
+		'outer_after'    => '</tbody></table>',
 	);
 
-	$tags = apply_filters( 'jobInfo_tags', $tags );
+	$tags = apply_filters( 'vgjpm_jobInfo_tags', $tags );
 
-	$html = $tags['outer_before'];
+	$html  = '<div class="vk_jobInfo vk_jobInfo-type-' . esc_attr( $style ) . esc_attr( $className ) . '">';
+	$html .= $tags['outer_before'];
 
 		// // ポータルサイトなどで必要になる可能性があるので削除しない
 		// $html .= '
@@ -232,31 +241,41 @@ function vgjpm_render_job_posting_table( $post_id, $style, $className ) {
 	$html .= $tags['content_before'] . esc_html( $custom_fields['vkjp_title'] ) . $tags['content_after'];
 
 	$html .= $tags['title_before'] . __( 'Description', 'vk-google-job-posting-manager' ) . $tags['title_after'];
-	$html .= $tags['content_before'] . esc_html( $custom_fields['vkjp_description'] ) . $tags['content_after'];
+	$html .= $tags['content_before'] . nl2br( esc_textarea( $custom_fields['vkjp_description'] ) ) . $tags['content_after'];
 
 	$html .= $tags['title_before'] . __( 'Estimated salary', 'vk-google-job-posting-manager' ) . $tags['title_after'];
 	$html .= $tags['content_before'];
 
 	// $args     = array(
-	// 'currency' => 'JPY',
+	// 'currency' => $custom_fields['vkjp_currency'],
 	// 'figure'   => esc_html( $custom_fields['vkjp_value'] ),
 	// 'before'   => false,
 	// 'after'    => true,
 	// );
+	//
+	// before after がハードコーディングされていて、通貨によって変更したりできないが、
+	// 必要な場合は vgjpm_salary_and_currency のフックで対応してもらう
 	$args_min = array(
-		'currency' => 'JPY',
-		'figure'   => esc_html( $custom_fields['vkjp_minValue'] ),
-		'before'   => false,
-		'after'    => true,
+		'currency'         => $custom_fields['vkjp_currency'],
+		'figure'           => esc_html( $custom_fields['vkjp_minValue'] ),
+		'before'           => false,
+		'after'            => true,
+		'empty_expression' => 'no_display',
 	);
 	$args_max = array(
-		'currency' => 'JPY',
-		'figure'   => esc_html( $custom_fields['vkjp_maxValue'] ),
-		'before'   => false,
-		'after'    => true,
+		'currency'         => $custom_fields['vkjp_currency'],
+		'figure'           => esc_html( $custom_fields['vkjp_maxValue'] ),
+		'before'           => false,
+		'after'            => true,
+		'empty_expression' => 'no_display',
 	);
 
-	$html .= esc_html( vgjpm_filter_currency( $args_min ) ) . ' - ' . esc_html( vgjpm_filter_currency( $args_max ) ) . ' (' . vgjpm_get_label_of_array( array( $custom_fields['vkjp_unitText'] ) ) . ')';
+	// salaly amount min to max separator
+	$separater = __( ' - ', 'vk-google-job-posting-manager' );
+	$separater = apply_filters( 'vgjpm_salary_separater', $separater );
+
+	$html .= vgjpm_get_label_of_array( array( $custom_fields['vkjp_unitText'] ) );
+	$html .= vgjpm_salary_and_currency( $args_min ) . $separater . vgjpm_salary_and_currency( $args_max );
 	$html .= $tags['content_after'];
 
 	$html .= $tags['title_before'];
@@ -267,7 +286,7 @@ function vgjpm_render_job_posting_table( $post_id, $style, $className ) {
 	if ( vgjpm_get_label_of_array( $custom_fields['vkjp_jobLocationType'] ) ) {
 		$html .= vgjpm_get_label_of_array( $custom_fields['vkjp_jobLocationType'] );
 	} else {
-		$html .= __( 'Postal code', 'vk-google-job-posting-manager' ) . ' : ' . esc_html( $custom_fields['vkjp_postalCode'] );
+		$html .= __( 'Postal code : ', 'vk-google-job-posting-manager' ) . esc_html( $custom_fields['vkjp_postalCode'] );
 		// $html .= esc_html( $custom_fields['vkjp_addressCountry'] );
 		$html .= '<br>' . esc_html( $custom_fields['vkjp_addressRegion'] ) . esc_html( $custom_fields['vkjp_addressLocality'] ) . esc_html( $custom_fields['vkjp_streetAddress'] );
 	}
@@ -292,6 +311,7 @@ function vgjpm_render_job_posting_table( $post_id, $style, $className ) {
 	$html .= $tags['content_before'] . nl2br( esc_textarea( $custom_fields['vkjp_specialCommitments'] ) ) . $tags['content_after'];
 
 	$html .= $tags['outer_after'];
+	$html .= '</div>';
 
-	return $html;
+	return apply_filters( 'vgjpm_render_job_posting_info', $html );
 }
