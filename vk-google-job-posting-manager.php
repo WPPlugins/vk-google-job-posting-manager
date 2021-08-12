@@ -7,7 +7,7 @@
  * Author URI:      https://www.vektor-inc.co.jp
  * Text Domain:     vk-google-job-posting-manager
  * Domain Path:     /languages
- * Version:         1.1.9
+ * Version:         1.2.0
  * Requires at least: 5.7
  *
  * @package         Vk_Google_Job_Posting_Manager
@@ -104,6 +104,8 @@ function vgjpm_get_common_customfields_config() {
 		'vkjp_unitText',
 		'vkjp_validThrough',
 		'vkjp_identifier',
+		'vkjp_applicantLocationRequirements_name',
+		'vkjp_directApply'
 		// 'vkjp_experienceRequirements',
 	);
 	$labels_ordered = array();
@@ -136,6 +138,8 @@ function vgjpm_get_common_customfields_config() {
 		'vkjp_streetAddress',
 		'vkjp_validThrough',
 		'vkjp_identifier',
+		'vkjp_applicantLocationRequirements_name',
+		'vkjp_directApply'
 	);
 
 	foreach ( $labels_ordered as $key => $value ) {
@@ -513,7 +517,11 @@ function vgjpm_generate_jsonLD( $custom_fields ) {
 	},';
 	if ( $custom_fields['vkjp_jobLocationType'] ) {
 		$JSON .= '
-	"jobLocationType": "' . esc_attr( $custom_fields['vkjp_jobLocationType'] ) . '",';
+	"jobLocationType": "' . esc_attr( $custom_fields['vkjp_jobLocationType'] ) . '",
+	"applicantLocationRequirements": {
+		"@type": "Country",
+		"name": "' . esc_attr( $custom_fields['vkjp_applicantLocationRequirements_name'] ) . '"
+	},';
 	}
 	$JSON .= '
 	"baseSalary": {
@@ -525,7 +533,12 @@ function vgjpm_generate_jsonLD( $custom_fields ) {
 			"maxValue": ' . esc_attr( $custom_fields['vkjp_maxValue'] ) . ',
 			"unitText": "' . esc_attr( $custom_fields['vkjp_unitText'] ) . '"
 		}
+	},';
+	if ( $custom_fields['vkjp_directApply'] ) {
+		$JSON .= '
+	"directApply": true';
 	}
+	$JSON .= '
 }
 </script>
 ';
