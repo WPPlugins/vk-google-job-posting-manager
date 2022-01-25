@@ -429,6 +429,7 @@ class ISO4217
                 'BL',
                 'CY',
                 'DE',
+                'EE',
                 'ES',
                 'FI',
                 'FR',
@@ -438,6 +439,7 @@ class ISO4217
                 'IE',
                 'IT',
                 'LT',
+                'LV',
                 'LU',
                 'MC',
                 'ME',
@@ -769,7 +771,7 @@ class ISO4217
             'name' => 'Malagasy Ariary',
             'alpha3' => 'MGA',
             'numeric' => '969',
-            'exp' => 0,
+            'exp' => 2,
             'country' => 'MG',
         ],
         [
@@ -804,7 +806,7 @@ class ISO4217
             'name' => 'Mauritanian Ouguiya',
             'alpha3' => 'MRU',
             'numeric' => '929',
-            'exp' => 1,
+            'exp' => 2,
             'country' => 'MR',
         ],
         [
@@ -976,7 +978,7 @@ class ISO4217
             'name' => 'Serbian Dinar',
             'alpha3' => 'RSD',
             'numeric' => '941',
-            'exp' => 0,
+            'exp' => 2,
             'country' => 'RS',
         ],
         [
