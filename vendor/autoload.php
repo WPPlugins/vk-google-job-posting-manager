@@ -4,4 +4,4 @@
 
 require_once __DIR__ . '/composer/autoload_real.php';
 
-return ComposerAutoloaderInit58ee47bbf10e5d9a82e6068a8d969706::getLoader();
+return ComposerAutoloaderInitb32867de522fdf2fadaaa86b91f7809e::getLoader();
