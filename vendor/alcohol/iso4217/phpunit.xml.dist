@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:noNamespaceSchemaLocation="http://schema.phpunit.de/4.6/phpunit.xsd"
-    backupGlobals="false"
+    xsi:noNamespaceSchemaLocation="http://schema.phpunit.de/9.5/phpunit.xsd"
     bootstrap="vendor/autoload.php"
+    cacheResultFile=".phpunit.cache/test-results"
     colors="true"
     stderr="true"
 >
@@ -14,17 +14,22 @@
         </testsuite>
     </testsuites>
 
-    <filter>
-        <whitelist>
+    <coverage cacheDirectory=".phpunit.cache/code-coverage"
+              processUncoveredFiles="true">
+        <include>
             <file>ISO4217.php</file>
-        </whitelist>
-    </filter>
+        </include>
+        <exclude>
+            <file>ISO4217Test.php</file>
+        </exclude>
+        <report>
+            <clover outputFile="coverage.xml"/>
+            <text outputFile="php://stderr"/>
+        </report>
+    </coverage>
 
     <logging>
-        <log type="coverage-text" target="php://stderr" />
-        <log type="coverage-html" target="build/coverage" showUncoveredFiles="true"/>
-        <log type="coverage-clover" target="build/coverage.xml" showUncoveredFiles="true"/>
+        <text outputFile="php://stderr"/>
     </logging>
-
 
 </phpunit>

@@ -2,31 +2,30 @@
     "packages": [
         {
             "name": "alcohol/iso4217",
-            "version": "3.1.5",
-            "version_normalized": "3.1.5.0",
+            "version": "4.2.0",
+            "version_normalized": "4.2.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/alcohol/iso4217.git",
-                "reference": "3a764b8d8f1d5ea7506620a21f42909a7d6a4832"
+                "reference": "3ce6e02fbc0501f949ffdad327f5851c04367f4b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/alcohol/iso4217/zipball/3a764b8d8f1d5ea7506620a21f42909a7d6a4832",
-                "reference": "3a764b8d8f1d5ea7506620a21f42909a7d6a4832",
+                "url": "https://api.github.com/repos/alcohol/iso4217/zipball/3ce6e02fbc0501f949ffdad327f5851c04367f4b",
+                "reference": "3ce6e02fbc0501f949ffdad327f5851c04367f4b",
                 "shasum": ""
             },
             "require": {
-                "php": "^5.4 || ^7.0"
+                "php": "^7.4 || ^8.0"
             },
             "require-dev": {
-                "phpunit/php-invoker": "@stable",
-                "phpunit/phpunit": "^4.8.36 || ^5.7 || ^6.5"
+                "phpunit/phpunit": "^9.5"
             },
-            "time": "2019-10-30T10:03:42+00:00",
+            "time": "2024-07-01T09:50:00+00:00",
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "3.x-dev"
+                    "dev-main": "4.x-dev"
                 }
             },
             "installation-source": "dist",
@@ -58,6 +57,12 @@
                 "issues": "https://github.com/alcohol/iso4217/issues",
                 "source": "https://github.com/alcohol/iso4217"
             },
+            "funding": [
+                {
+                    "url": "https://github.com/alcohol",
+                    "type": "github"
+                }
+            ],
             "install-path": "../alcohol/iso4217"
         }
     ],

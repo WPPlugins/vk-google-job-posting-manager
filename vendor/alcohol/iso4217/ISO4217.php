@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * (c) Rob Bast <rob.bast@gmail.com>
  *
@@ -12,18 +14,16 @@ namespace Alcohol;
 /**
  * A library providing ISO 4217 data.
  */
-class ISO4217
+final class ISO4217
 {
     /**
      * @api
      *
-     * @param string $code
-     *
      * @throws \OutOfBoundsException
      *
-     * @return array
+     * @return array{name: string, alpha3: string, numeric: string, exp: int, country: string|string[]}
      */
-    public function getByCode($code)
+    public function getByCode(string $code): array
     {
         foreach ($this->currencies as $currency) {
             if (0 === strcasecmp($code, $currency['alpha3']) ||
@@ -40,15 +40,13 @@ class ISO4217
      *
      * @uses ::getByCode()
      *
-     * @param string $alpha3
-     *
      * @throws \DomainException
      *
-     * @return array
+     * @return array{name: string, alpha3: string, numeric: string, exp: int, country: string|string[]}
      */
-    public function getByAlpha3($alpha3)
+    public function getByAlpha3(string $alpha3): array
     {
-        if (!preg_match('/^[a-zA-Z]{3}$/', $alpha3)) {
+        if (0 === preg_match('/^[a-zA-Z]{3}$/', $alpha3)) {
             throw new \DomainException('Not a valid alpha3: '.$alpha3);
         }
 
@@ -60,15 +58,13 @@ class ISO4217
      *
      * @uses ::getByCode()
      *
-     * @param string $numeric
-     *
      * @throws \DomainException
      *
-     * @return array
+     * @return array{name: string, alpha3: string, numeric: string, exp: int, country: string|string[]}
      */
-    public function getByNumeric($numeric)
+    public function getByNumeric(string $numeric): array
     {
-        if (!preg_match('/^[0-9]{3}$/', $numeric)) {
+        if (0 === preg_match('/^[0-9]{3}$/', $numeric)) {
             throw new \DomainException('Not a valid numeric: '.$numeric);
         }
 
@@ -80,9 +76,9 @@ class ISO4217
      *
      * @uses ::$currencies
      *
-     * @return array
+     * @return array{name: string, alpha3: string, numeric: string, exp: int, country: string|string[]}[]
      */
-    public function getAll()
+    public function getAll(): array
     {
         return $this->currencies;
     }
@@ -90,9 +86,9 @@ class ISO4217
     /**
      * @internal
      *
-     * @var array
+     * @var array{name: string, alpha3: string, numeric: string, exp: int, country: string|string[]}[]
      */
-    protected $currencies = [
+    private array $currencies = [
         [
             'name' => 'UAE Dirham',
             'alpha3' => 'AED',
@@ -1048,9 +1044,16 @@ class ISO4217
             'country' => 'SH',
         ],
         [
-            'name' => 'Sierra Leonean Leone',
+            'name' => 'Sierra Leonean Leone (old)',
             'alpha3' => 'SLL',
             'numeric' => '694',
+            'exp' => 2,
+            'country' => 'SL',
+        ],
+        [
+            'name' => 'Sierra Leonean Leone (new)',
+            'alpha3' => 'SLE',
+            'numeric' => '925',
             'exp' => 2,
             'country' => 'SL',
         ],
@@ -1324,6 +1327,13 @@ class ISO4217
             'numeric' => '967',
             'exp' => 2,
             'country' => 'ZM',
+        ],
+        [
+            'name' => 'Zimbabwe Gold',
+            'alpha3' => 'ZWG',
+            'numeric' => '924',
+            'exp' => 2,
+            'country' => 'ZW',
         ],
     ];
 }
