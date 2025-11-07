@@ -7,7 +7,7 @@
  * Author URI:      https://www.vektor-inc.co.jp
  * Text Domain:     vk-google-job-posting-manager
  * Domain Path:     /languages
- * Version:         1.2.20
+ * Version:         1.2.21
  * Requires at least: 6.5
  *
  * @package         Vk_Google_Job_Posting_Manager
@@ -37,6 +37,18 @@ function vgjpm_load_textdomain() {
 	load_plugin_textdomain( 'vk-google-job-posting-manager', false, 'vk-google-job-posting-manager/languages' );
 }
 add_action( 'plugins_loaded', 'vgjpm_load_textdomain' );
+
+if ( ! function_exists( 'vgjpm_set_script_translations' ) ) {
+	/**
+	 * Set text domain for JavaScript translations.
+	 */
+	function vgjpm_set_script_translations() {
+		if ( function_exists( 'wp_set_script_translations' ) ) {
+			wp_set_script_translations( 'vk-google-job-posting-manager-block-editor', 'vk-google-job-posting-manager' );
+		}
+	}
+	add_action( 'enqueue_block_editor_assets', 'vgjpm_set_script_translations' );
+}
 
 function vgjpm_activate() {
 	update_option( 'vgjpm_create_jobpost_posttype', 'true' );
