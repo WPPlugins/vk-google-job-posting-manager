@@ -7,8 +7,8 @@
  * Author URI:      https://www.vektor-inc.co.jp
  * Text Domain:     vk-google-job-posting-manager
  * Domain Path:     /languages
- * Version:         1.3.2
- * Requires at least: 6.6
+ * Version:         1.4.4
+ * Requires at least: 6.7
  * License:         GPLv2 or later
  * License URI:     https://www.gnu.org/licenses/gpl-2.0.html
  *
@@ -314,6 +314,11 @@ function vgjpm_render_form_input( $common_customfields ) {
 
 				$saved = isset( $options[ $key ] ) ? $options[ $key ] : '';
 
+				// 通貨が未保存のときだけ、言語に応じた初期値を選択状態にする。
+				if ( 'vkjp_currency' === $key && empty( $saved ) ) {
+					$saved = vgjpm_get_initial_currency( '', $saved, $value['options'] );
+				}
+
 				if ( $saved == $option_value ) {
 					$selected = ' selected="selected"';
 				} else {
@@ -502,7 +507,14 @@ function vgjpm_print_jsonLD_in_footer() {
 		return;
 	}
 
-	$post_id       = get_the_ID();
+	$post_id = get_the_ID();
+
+	// Skip output unless the viewer may see this post (status / password).
+	// 閲覧者がこの投稿を見られない場合（ステータス・パスワード）は出力しない。
+	if ( ! vgjpm_can_view_job_post( $post_id ) ) {
+		return;
+	}
+
 	$custom_fields = vgjpm_get_custom_fields( $post_id );
 	$json_ld       = vgjpm_generate_jsonLD( $custom_fields );
 	if ( $json_ld ) {

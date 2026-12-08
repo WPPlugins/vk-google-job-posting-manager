@@ -2,9 +2,9 @@
 Contributors: vektor-inc,kurudrive,naoki0h,una9,rickaddison7634
 Donate link:
 Tags: Google Job Posting, Recruitment, Gutenberg.
-Requires at least: 6.6
-Tested up to: 7.1
-Stable tag: 1.3.2
+Requires at least: 6.7
+Tested up to: 7.2
+Stable tag: 1.4.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -45,6 +45,30 @@ You can overwrite common fields value by fill out each post's custom fields.
 4. You can use common fields to omit to enter duplicated information.
 
 == Changelog ==
+
+= 1.4.4 =
+[ Spec Change ] Values longer than 2048 bytes (about 680 Japanese characters) in the job posting fields are no longer saved as they are: a Hiring Organization Logo URL is left empty, and other fields except Description are shortened to 2048 bytes when saved in the classic editor.
+[ Spec Change ] When the admin screen is displayed in Japanese, the example under the postal code field now shows a Japanese postal code instead of a US one.
+[ Bug Fix ] Fixed an issue in the classic editor where the Hiring Organization Logo preview showed "no image" when the logo was saved as an image URL.
+[ Design Bug Fix ] Fixed an issue in the classic editor where the Hiring Organization Logo preview disappeared and the buttons shifted when the image could not be loaded or after clicking "Delete Image".
+[ Other ] Updated "Tested up to" to WordPress 7.2.
+
+= 1.4.3 =
+[ Spec Change ] Updated the currency list to the latest ISO 4217 data. Obsolete currencies (ANG, BGN, CUC, HRK, LVL, SLL) were removed and new currencies (VED, XCG) were added.
+= 1.4.2 =
+[ Spec Change ] On Japanese sites, the currency field now defaults to Japanese Yen instead of UAE Dirham when no currency has been set.
+[ Bug Fix ] Fixed an issue where the Job Posting sidebar panel in the block editor showed UAE Dirham as the currency even when no currency was set.
+[ Bug Fix ] Fixed an issue where backslashes in custom field values were removed when saving from the classic editor.
+[ Bug Fix ] Fixed an issue where image fields in the job posting fields could save values other than an attachment ID or an image URL, and where characters such as "%20" were removed from image URLs.
+[ Bug Fix ] Fixed a PHP 8.1 warning shown when saving custom fields that were not submitted.
+[ Security Fix ] Added a permission check when saving job posting fields from the editor.
+= 1.4.1 =
+[ Bug Fix ] Fixed an issue where the Job Posting sidebar panel showed empty fields for existing posts of custom post types registered by other plugins or themes.
+[ Security Fix ] Added a visibility check when outputting job posting info.
+
+= 1.4.0 =
+[ Spec Change ] Raised the minimum required WordPress version to 6.7.
+[ Security Fix ] Added a limit to how deeply saved job posting field values are inspected.
 
 = 1.3.2 =
 [ Security Fix ] Strengthened the handling of saved job posting field values.

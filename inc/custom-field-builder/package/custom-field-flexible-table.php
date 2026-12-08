@@ -14,9 +14,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/class-vk-custom-field-builder-sanitizer.php';
+
 class VK_Custom_Field_Builder_Flexible_Table {
 
-	public static $version = '0.1.0';
+	public static $version = '0.1.1';
 
 	/**
 	 * 入力フォームの生成
@@ -31,7 +33,9 @@ class VK_Custom_Field_Builder_Flexible_Table {
 		// print '</pre>';
 
 		$nonce_name = 'noncename__' . $custom_fields_array['field_name'];
-		wp_nonce_field( wp_create_nonce( __FILE__ ), $nonce_name );
+		// アクション名は save_cf_value() の wp_verify_nonce() と同じ固定文字列にすること。
+		// 時刻で変わる値をアクション名にすると、発行から 12 時間の区切りを跨いだ保存が通らなくなる.
+		wp_nonce_field( 'vk_custom_field_flexible_table', $nonce_name );
 
 		global $post;
 		// 既に保存されている値を取得
@@ -144,12 +148,14 @@ class VK_Custom_Field_Builder_Flexible_Table {
 
 		global $post;
 
-		// 設定したnonce を取得（CSRF対策）
-		$nonce_name             = 'noncename__' . $custom_fields_array['field_name'];
-		$noncename__bill_fields = isset( $_POST[ $nonce_name ] ) ? sanitize_text_field( wp_unslash( $_POST[ $nonce_name ] ) ) : null;
+		if ( ! $post instanceof WP_Post ) {
+			return;
+		}
 
-		// nonce を確認し、値が書き換えられていれば、何もしない（CSRF対策）
-		if ( ! wp_verify_nonce( $noncename__bill_fields, wp_create_nonce( __FILE__ ) ) ) {
+		// nonce の確認（CSRF 対策）。アクション名はフォーム側の wp_nonce_field() と同じ固定文字列にすること.
+		$nonce_name = 'noncename__' . $custom_fields_array['field_name'];
+		$nonce      = isset( $_POST[ $nonce_name ] ) ? sanitize_key( wp_unslash( $_POST[ $nonce_name ] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'vk_custom_field_flexible_table' ) ) {
 			return;
 		}
 
@@ -158,13 +164,30 @@ class VK_Custom_Field_Builder_Flexible_Table {
 			return;
 		}
 
+		// 権限の確認（この投稿を編集できるユーザーだけが保存できる）.
+		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+			return;
+		}
+
 		$field       = $custom_fields_array['field_name'];
-		$field_value = null;
+		$field_value = '';
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Value is sanitized below.
 		if ( isset( $_POST[ $field ] ) ) {
 			$field_value = wp_unslash( $_POST[ $field ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
 		}
-		$field_value = self::sanitize_field_value( $field_value, $custom_fields_array['items'] );
+		if ( is_array( $field_value ) ) {
+			foreach ( $field_value as $row_key => $row_value ) {
+				$field_value[ $row_key ] = VK_Custom_Field_Builder_Sanitizer::sanitize_value(
+					$row_value,
+					$custom_fields_array['items']
+				);
+			}
+		} else {
+			$field_value = VK_Custom_Field_Builder_Sanitizer::sanitize_value(
+				$field_value,
+				$custom_fields_array['items']
+			);
+		}
 
 		// 配列の空の行を削除する
 		if ( is_array( $field_value ) ) {
@@ -173,10 +196,10 @@ class VK_Custom_Field_Builder_Flexible_Table {
 
 		// データが空だったら入れる
 		if ( get_post_meta( $post->ID, $field ) == '' ) {
-			add_post_meta( $post->ID, $field, $field_value, true );
+			add_post_meta( $post->ID, $field, wp_slash( $field_value ), true );
 			// 今入ってる値と違ってたらアップデートする
 		} elseif ( $field_value != get_post_meta( $post->ID, $field, true ) ) {
-			update_post_meta( $post->ID, $field, $field_value );
+			update_post_meta( $post->ID, $field, wp_slash( $field_value ) );
 			// 入力がなかったら消す
 		} elseif ( $field_value == '' ) {
 			delete_post_meta( $post->ID, $field, get_post_meta( $post->ID, $field, true ) );
@@ -211,32 +234,6 @@ class VK_Custom_Field_Builder_Flexible_Table {
 			'select' => array( 'id' => true, 'name' => true, 'class' => true ),
 			'option' => array( 'value' => true, 'selected' => true ),
 		);
-	}
-
-	private static function sanitize_field_value( $value, $field_config = null ) {
-		if ( is_array( $value ) ) {
-			foreach ( $value as $key => $item ) {
-				$item_config   = null;
-				if ( is_array( $field_config ) && isset( $field_config[ $key ] ) ) {
-					$item_config = $field_config[ $key ];
-				} else {
-					$item_config = $field_config;
-				}
-				$value[ $key ] = self::sanitize_field_value( $item, $item_config );
-			}
-			return $value;
-		}
-
-		if ( is_array( $field_config ) && isset( $field_config['type'] ) ) {
-			switch ( $field_config['type'] ) {
-				case 'textarea':
-					return wp_kses_post( $value );
-				case 'url':
-					return esc_url_raw( $value );
-			}
-		}
-
-		return sanitize_text_field( $value );
 	}
 
 	/*
@@ -311,7 +308,8 @@ class VK_Custom_Field_Builder_Flexible_Table {
 			} // if ( $exist_value || $custom_fields_array['row_empty_display'] ) {
 
 		}
-		return $table_body_html;
+		// 出力する HTML を整える.
+		return wp_kses_post( $table_body_html );
 	}
 
 }
